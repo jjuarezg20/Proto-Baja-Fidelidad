@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Prototipo Lo-Fi – Even2Day</title>
+  <style>
+    :root{
+      --bg:#ffedf7;
+      --fg:#00a000;
+      --muted:#ff00ff;
+      --line:#ff9900;
+      --ink:#00ffff;
+      --box:#ffff00;
+    }
+    *{box-sizing:border-box}
+    body{margin:0;background:var(--bg);color:var(--fg);font-family:"Comic Sans MS","Comic Sans",cursive,ui-monospace,monospace}
+    header{position:sticky;top:0;z-index:5;background:#fff;border-bottom:6px dotted var(--line);padding:14px 18px;display:flex;gap:12px;align-items:center}
+    .brand{font-weight:900;letter-spacing:2px;color:#ff0066;text-shadow:1px 1px 0 #00ffff;cursor:pointer}
+    .container{max-width:980px;margin:24px auto;padding:0 16px}
+    .card{background:#fff;border:5px dashed #7f00ff;border-radius:18px;padding:18px;margin-bottom:18px;box-shadow:0 0 0 6px #00ffff inset}
+    .title{margin:0 0 10px;font-size:22px;color:#ff3300}
+    .muted{color:var(--muted);font-size:13px}
+    .row{display:grid;gap:14px}
+    .cols-2{grid-template-columns:repeat(2,minmax(0,1fr))}
+    .cols-3{grid-template-columns:repeat(3,minmax(0,1fr))}
+    .cols-4{grid-template-columns:repeat(4,minmax(0,1fr))}
+    @media(max-width:740px){.cols-2,.cols-3,.cols-4{grid-template-columns:1fr}}
+    .box{border:4px solid #000;background:var(--box);border-radius:14px;padding:18px;min-height:78px;display:flex;align-items:center;justify-content:center;text-align:center;cursor:pointer;user-select:none;transform:skewX(-3deg)}
+    .box[data-selected="true"]{outline:6px double var(--ink);background:#fffb00}
+    #estilo-grid .box:nth-child(1){background:#00ffff;color:#ff0066;border-color:#ff0066}
+    #estilo-grid .box:nth-child(2){background:#ff00ff;color:#00ff00;border-color:#00ff00}
+    #estilo-grid .box:nth-child(3){background:#ffea00;color:#0000ff;border-color:#0000ff}
+    #estilo-grid .box:nth-child(4){background:#00ff00;color:#8b00ff;border-color:#8b00ff}
+    #tipo-grid .box:nth-child(1){background:#ff99cc;color:#0033ff}
+    #tipo-grid .box:nth-child(2){background:#99ff99;color:#9900cc}
+    #tipo-grid .box:nth-child(3){background:#99ccff;color:#ff3300}
+    .input{display:flex;gap:8px;align-items:center;border:4px groove #ff3300;border-radius:12px;padding:12px;background:#ffeeee}
+    input[type="number"],input[type="text"]{width:100%;padding:12px 14px;border:4px ridge #33ff00;background:#ffffcc;border-radius:10px;font:inherit;color:#0033ff}
+    .btns{display:flex;gap:10px;flex-wrap:wrap}
+    button{border:4px outset #000;background:linear-gradient(90deg,#ff00ff,#ffff00);border-radius:12px;padding:12px 16px;font:inherit;cursor:pointer;color:#000;text-shadow:1px 1px 0 #fff}
+    button[disabled]{opacity:.4;cursor:not-allowed;filter:grayscale(60%)}
+    .progress{height:12px;background:#222;border-radius:999px;overflow:hidden;box-shadow:0 0 0 4px #ff9900 inset}
+    .progress>div{height:100%;width:0;background:repeating-linear-gradient(45deg,#ff00ff 0 10px,#00ffff 10px 20px,#ffff00 20px 30px);transition:width .25s ease}
+    nav.steps{display:flex;gap:8px;flex-wrap:wrap}
+    .chip{border:4px dotted var(--line);padding:6px 10px;border-radius:999px;font-size:12px;color:#000;background:#ffccff}
+    .chip[data-active="true"]{border-style:solid;background:#00ffff;color:#ff0000}
+    .screen{display:none}
+    .screen[aria-hidden="false"]{display:block}
+    .mono{font-family:inherit;white-space:pre-wrap}
+    .hr{height:4px;background:var(--line);margin:10px 0}
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand" id="home">Even2Day · Lo-Fi</div>
+    <div class="progress" style="flex:1"><div id="bar"></div></div>
+  </header>
+  <div class="container">
+    <nav class="steps card">
+      <span class="chip" id="step-0">Inicio</span>
+      <span class="chip" id="step-1">Presupuesto</span>
+      <span class="chip" id="step-2">Estilo</span>
+      <span class="chip" id="step-3">Tipo + Invitados</span>
+      <span class="chip" id="step-4">Resumen + Estimación</span>
+    </nav>
+    <section class="screen card" id="screen-0" aria-hidden="false">
+      <h2 class="title">Bienvenido</h2>
+      <p class="muted">Prototipo de baja fidelidad (HTML).</p>
+      <div class="hr"></div>
+      <div class="btns">
+        <button id="start">Comenzar →</button>
+      </div>
+    </section>
+    <section class="screen card" id="screen-1" aria-hidden="true">
+      <h2 class="title">Presupuesto</h2>
+      <p class="muted">Ingresa un monto general.</p>
+      <div class="input"><label for="inp-presupuesto">$</label><input id="inp-presupuesto" type="number" min="0" placeholder="Ej. 1500" /></div>
+      <div class="btns" style="margin-top:12px">
+        <button data-back>← Atrás</button>
+        <button data-next id="next-1" disabled>Siguiente →</button>
+      </div>
+    </section>
+    <section class="screen card" id="screen-2" aria-hidden="true">
+      <h2 class="title">Estilo del evento</h2>
+      <p class="muted">Selecciona un estilo:</p>
+      <div class="row cols-4" id="estilo-grid">
+        <div class="box" data-value="moderno">Moderno</div>
+        <div class="box" data-value="rustico">Rústico</div>
+        <div class="box" data-value="playero">Playero</div>
+        <div class="box" data-value="folclorico">Folclórico</div>
+      </div>
+      <div class="btns" style="margin-top:12px">
+        <button data-back>← Atrás</button>
+        <button data-next id="next-2" disabled>Siguiente →</button>
+      </div>
+    </section>
+    <section class="screen card" id="screen-3" aria-hidden="true">
+      <h2 class="title">Tipo de evento e invitados</h2>
+      <p class="muted">Elige un tipo y define cuántas personas asistirán.</p>
+      <div class="row cols-3" id="tipo-grid" style="margin-bottom:12px">
+        <div class="box" data-value="boda">Boda</div>
+        <div class="box" data-value="cumple">Cumpleaños</div>
+        <div class="box" data-value="corporativo">Corporativo</div>
+      </div>
+      <div class="input"><label for="inp-invitados">Invitados</label><input id="inp-invitados" type="number" min="1" placeholder="Ej. 80" /></div>
+      <div class="btns" style="margin-top:12px">
+        <button data-back>← Atrás</button>
+        <button data-next id="next-3" disabled>Siguiente →</button>
+      </div>
+    </section>
+    <section class="screen card" id="screen-4" aria-hidden="true">
+      <h2 class="title">Resumen + Estimación</h2>
+      <div class="row cols-2">
+        <div class="card">
+          <h3 class="title">Resumen</h3>
+          <div class="mono" id="resumen">—</div>
+        </div>
+        <div class="card">
+          <h3 class="title">Cálculo</h3>
+          <p class="muted">Estimación basada en tipo, estilo e invitados.</p>
+          <div class="btns"><button id="btn-calcular">Calcular estimación</button></div>
+          <div class="mono" id="estimacion" style="margin-top:8px">—</div>
+        </div>
+      </div>
+      <div class="btns" style="margin-top:12px">
+        <button data-back>← Atrás</button>
+        <button id="btn-solicitar">Solicitar</button>
+      </div>
+    </section>
+  </div>
+  <script>
+    const state={presupuesto:null,estilo:null,tipo:null,invitados:null};
+    const screens=[...document.querySelectorAll('.screen')];
+    function show(i){screens.forEach((s,idx)=>s.setAttribute('aria-hidden',idx===i?'false':'true'));document.querySelector('#bar').style.width=((i)/(screens.length-1))*100+'%';[...document.querySelectorAll('.chip')].forEach((c,idx)=>c.dataset.active=(idx===i));if(i===4){renderResumen();}}
+    document.getElementById('home').addEventListener('click',()=>show(0));
+    document.getElementById('start').addEventListener('click',()=>show(1));
+    document.querySelectorAll('[data-back]').forEach(btn=>btn.addEventListener('click',()=>{const current=screens.findIndex(s=>s.getAttribute('aria-hidden')==='false');show(Math.max(0,current-1));}));
+    document.querySelectorAll('[data-next]').forEach(btn=>btn.addEventListener('click',()=>{const current=screens.findIndex(s=>s.getAttribute('aria-hidden')==='false');show(Math.min(screens.length-1,current+1));}));
+    const inpPres=document.getElementById('inp-presupuesto');
+    inpPres.addEventListener('input',()=>{const val=Number(inpPres.value||0);state.presupuesto=isFinite(val)&&val>=0?val:null;document.getElementById('next-1').disabled=!(state.presupuesto!==null);});
+    const estiloGrid=document.getElementById('estilo-grid');
+    estiloGrid.addEventListener('click',e=>{const card=e.target.closest('.box');if(!card)return;estiloGrid.querySelectorAll('.box').forEach(b=>b.dataset.selected='false');card.dataset.selected='true';state.estilo=card.dataset.value;document.getElementById('next-2').disabled=!state.estilo;});
+    const tipoGrid=document.getElementById('tipo-grid');
+    const inpInv=document.getElementById('inp-invitados');
+    let tipoReady=false,invReady=false;
+    tipoGrid.addEventListener('click',e=>{const card=e.target.closest('.box');if(!card)return;tipoGrid.querySelectorAll('.box').forEach(b=>b.dataset.selected='false');card.dataset.selected='true';state.tipo=card.dataset.value;tipoReady=true;toggleNext3();});
+    inpInv.addEventListener('input',()=>{const n=Number(inpInv.value||0);state.invitados=isFinite(n)&&n>0?n:null;invReady=!!state.invitados;toggleNext3();});
+    function toggleNext3(){document.getElementById('next-3').disabled=!(tipoReady&&invReady)}
+    function labelEstilo(v){return{moderno:'Moderno',rustico:'Rústico',playero:'Playero',folclorico:'Folclórico'}[v]||'—'}
+    function labelTipo(v){return{boda:'Boda',cumple:'Cumpleaños',corporativo:'Corporativo'}[v]||'—'}
+    function renderResumen(){const lines=[`Presupuesto: $${state.presupuesto??'—'}`,`Estilo: ${labelEstilo(state.estilo)}`,`Tipo: ${labelTipo(state.tipo)}`,`Invitados: ${state.invitados??'—'}`];document.getElementById('resumen').textContent=lines.join('\n');document.getElementById('estimacion').textContent='—'}
+    document.getElementById('btn-calcular').addEventListener('click',()=>{if(!(state.tipo&&state.estilo&&state.invitados)){alert('Completa tipo, estilo e invitados.');return;}const basePerGuest={boda:25,cumple:12,corporativo:20}[state.tipo]||15;const styleK={moderno:1.00,rustico:1.10,playero:1.20,folclorico:1.15}[state.estilo]||1;const overhead=200;const est=Math.round((state.invitados*basePerGuest*styleK)+overhead);const gap=(state.presupuesto??0)-est;const msg=[`Estimado: $${est}`,state.presupuesto!=null?(gap>=0?`Dentro del presupuesto (margen: $${gap})`:`Excede por $${Math.abs(gap)}`):'(sin presupuesto)'].join('\n');document.getElementById('estimacion').textContent=msg});
+    document.getElementById('btn-solicitar').addEventListener('click',()=>{alert('Solicitud simulada enviada.')});
+    show(0);
+  </script>
+</body>
+</html>
